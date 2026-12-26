@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+data/
+.n8n/
+*.log
+.DS_Store
+GUIA_PARA_ALVARO.md
