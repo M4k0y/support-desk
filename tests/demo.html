@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Support Desk review tests</title>
+<pre id="result">Running</pre>
+<iframe src="../demo/index.html" title="Review demo"></iframe>
+<script>
+const frame = document.querySelector("iframe");
+frame.onload = async () => {
+  const result = document.querySelector("#result");
+  try {
+    const doc = frame.contentDocument;
+    const get = selector => doc.querySelector(selector);
+    const select = n => get("#list li:nth-child(" + n + ") button").click();
+    const edit = text => {
+      get("#reply").value = text;
+      get("#reply").dispatchEvent(new Event("input"));
+    };
+    const check = (condition, name) => {
+      if (!condition) throw Error(name);
+      result.textContent += "\n✓ " + name;
+    };
+    const data = frame.contentWindow.DEMO_DATA;
+    check(doc.querySelectorAll("#list li").length === 6, "Six saved requests");
+    edit("   ");
+    await get(".actions button").onclick();
+    check(data[0].status === "pending" && get("#error").textContent, "Blank approval blocked");
+    edit("Reviewed.");
+    select(2);
+    check(get("#reply").value !== "Reviewed." && !get("#error").textContent, "Independent requests");
+    select(1);
+    check(get("#reply").value === "Reviewed.", "Edit retained");
+    await get(".actions button").onclick();
+    check(data[0].status === "sent" && data[0].reply === "Reviewed." && !get(".actions"), "Edited reply approved once");
+    select(2);
+    edit("");
+    await get(".quiet").onclick();
+    check(data[1].status === "rejected", "Reject without reply");
+    result.textContent += "\nPASS";
+  } catch (e) { result.textContent += "\nFAIL " + e; }
+};
+</script>

@@ -101,6 +101,15 @@ class Api(unittest.TestCase):
         self.assertEqual(self.client.post(f"/api/requests/{item['id']}/deliver", json={}).status_code, 409)
         self.assertEqual(self.outbox(), [])
 
+    def test_blank_edits_never_approve(self):
+        for question in ("How much is standard shipping?", "Do you have a physical shop in Madrid?"):
+            key = self.new(question)["id"]
+            for reply in ("", "   ", "\t\n", "x" * 4001):
+                response = self.client.post(f"/api/requests/{key}/approve", json={"reply": reply})
+                self.assertEqual(response.status_code, 422)
+                self.assertEqual(Store(self.settings.db_path).get(key)["status"], "pending")
+                self.assertEqual(self.outbox(), [])
+
     def test_approve_sends_once_with_the_edited_text(self):
         url = f"/api/requests/{self.new()['id']}/approve"
         self.assertEqual(self.client.post(url, json={"reply": "Edited."}).json()["status"], "sent")

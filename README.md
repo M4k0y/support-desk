@@ -6,6 +6,17 @@ The company (Brightkettle) and all data are invented. Built with AI assistance (
 
 **[Try the demo](https://m4k0y.github.io/apps/support/)** (saved results, nothing is computed there).
 
+## RAG (retrieval-augmented generation)
+
+| Step | Where |
+|---|---|
+| Knowledge base: 7 documents, split into 33 sections | `company/`, `support_desk/documents.py` |
+| Retrieval: BM25, or BM25 plus local embeddings | `support_desk/search.py` |
+| Generation from the retrieved sections only, with citations, or a refusal | `support_desk/answer.py` |
+| Evaluation: retrieval, citations, answers and refusals on 53 questions | `eval/run.py`, [results](eval/RESULTS.md) |
+
+The default mode copies sentences from the retrieved section. A language model writes the answer only with `SD_ANSWERER=ollama`. Everything runs locally and free.
+
 ## Why
 
 Support teams answer the same questions all day. A model can draft those answers, but it can also invent them or be tricked by the text a customer sends. So here every draft shows where it came from, and nothing leaves without a human.
@@ -161,3 +172,12 @@ There is also a simpler gain in the default mode: stopwords, stemming and sectio
 - The n8n webhook uses one shared secret. There is no rotation, rate limit or TLS (it listens on localhost).
 - 53 questions written by the same author as the documents is a small, friendly test.
 - The Docker image covers the core only, in the keyless mode. n8n and Ollama run outside it.
+
+## Review flow test in the browser
+
+Copy `demo/` and `tests/demo.html` (as `tests/demo.html`) into an empty folder, so that nothing private is served, and open `/tests/demo.html`. It should end in PASS.
+
+```bash
+d=$(mktemp -d) && cp -R demo "$d" && mkdir "$d/tests" && cp tests/demo.html "$d/tests"
+python3 -m http.server 8030 --bind 127.0.0.1 --directory "$d"
+```
